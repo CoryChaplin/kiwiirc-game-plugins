@@ -143,6 +143,34 @@ function postCurrent(message) {
     addCurrentBufferMessage(message);
 }
 
+// Bot op -> analytics action. Ops missing here (state, me, scores) are not tracked.
+const TRACKED_OPS = {
+    'queue.join': 'queue_join',
+    'queue.leave': 'queue_leave',
+    'lobby.create': 'lobby_create',
+    'lobby.join': 'lobby_join',
+    'lobby.leave': 'lobby_leave',
+    'lobby.kick': 'lobby_kick',
+    'lobby.launch': 'lobby_launch',
+};
+
+/**
+ * Analytics hook for the queue/lobby funnel, relayed to GA by the host's
+ * analytics plugin. `ok: false` means the bot refused, timed out or was offline.
+ */
+function emitMatchmaking(game, action, ok) {
+    if (!action || !kiwi || typeof kiwi.emit !== 'function') return;
+    try {
+        kiwi.emit('plugin-kiwi-games.matchmaking', {
+            game: game || '',
+            action,
+            ok: ok !== false,
+        });
+    } catch (_) {
+        // A broken listener must not break the queue or lobby action.
+    }
+}
+
 export class GameStore {
     constructor(client) {
         const initial = createInitialState();
@@ -287,6 +315,11 @@ export class GameStore {
             this.state.queueInviteLocked = false;
             this._queueInviteUnlockTimer = null;
         }, durationMs);
+    }
+
+    /** Invite sent from the queue list (the P2P game then emits game-proposed). */
+    trackQueueInvite(gameId) {
+        emitMatchmaking(gameId, 'queue_invite', true);
     }
 
     isInQueue(gameId) {
@@ -464,19 +497,34 @@ export class GameStore {
         return this.mutate('lobby.launch', { lobby }, network);
     }
 
+    /** Game of a mutation: given for queue/create ops, looked up for lobby ops. */
+    mutationGame(fields) {
+        if (fields && fields.game) return String(fields.game);
+        const lobby = this.findLobby(fields && fields.lobby);
+        return (lobby && lobby.game) || '';
+    }
+
     async mutate(op, fields, network) {
         this.state.error = '';
+        const action = TRACKED_OPS[op];
+        // Resolve before the request: a launch or leave removes the lobby locally.
+        let game = action ? this.mutationGame(fields) : '';
         try {
             const res = await this.client.request(op, fields, network);
             if (!res.ok) {
                 this.state.error = res.error || t('mgmt_err_op', { op });
+                emitMatchmaking(game, action, false);
                 return false;
             }
 
-            this.applyMutation(op, fields, asObject(res.data), network);
+            const data = asObject(res.data);
+            if (!game && data.lobby && data.lobby.game) game = String(data.lobby.game);
+            this.applyMutation(op, fields, data, network);
+            emitMatchmaking(game, action, true);
             return true;
         } catch (err) {
             this.state.error = err instanceof Error ? err.message : String(err);
+            emitMatchmaking(game, action, false);
             return false;
         }
     }

@@ -572,6 +572,7 @@ export default {
             const ctx = { network, buffer };
             kiwi.emit(`input.command.${gameId}`, evt, gameId, target, ctx);
             this.store.lockQueueInvites();
+            this.store.trackQueueInvite(gameId);
         },
         isLobbyFull(lobby) {
             const max = Number(lobby && lobby.maxPlayers) || 0;
