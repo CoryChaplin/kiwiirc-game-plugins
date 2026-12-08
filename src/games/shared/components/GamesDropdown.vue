@@ -1,15 +1,10 @@
 <template>
-    <div><div v-if="showButton">
-        <a
-            :title="$t('kiwi-games:dropdown_title')"
-            class="games-dropdown-button"
-            role="button"
-            tabindex="0"
-            @click="toggleDropdown"
-            @keydown.enter.space.prevent="toggleDropdown"
-        >🎮</a>
+    <div>
+        <!-- The menu is moved out of the header on mount (see mounted()): it must stay
+             the FIRST child so Vue never uses it as an insertion reference. -->
         <ul
-            v-if="open"
+            v-show="open && showButton"
+            ref="menu"
             class="games-dropdown-menu"
             :style="{ top: menuTop + 'px', right: menuRight + 'px' }"
         >
@@ -22,7 +17,17 @@
                 <i class="games-dropdown-item__icon" v-html="game.icon"></i>{{ game.label }}
             </li>
         </ul>
-    </div></div>
+        <div v-if="showButton">
+            <a
+                :title="$t('kiwi-games:dropdown_title')"
+                class="games-dropdown-button"
+                role="button"
+                tabindex="0"
+                @click="toggleDropdown"
+                @keydown.enter.space.prevent="toggleDropdown"
+            >🎮</a>
+        </div>
+    </div>
 </template>
 
 <script>
@@ -112,8 +117,14 @@ export default {
         this.listen(kiwi, 'plugin-kiwi-games.update-button', () => {
             this.count++;
         });
+        // The header (.kiwi-header-options has overflow:hidden) clips or hides a
+        // position:fixed descendant in Safari, so the menu never shows up there.
+        // Render it outside the header, under .kiwi-wrap (keeps the theme's font).
+        const menu = this.$refs.menu;
+        (this.$el.closest('.kiwi-wrap') || document.body).appendChild(menu);
+
         this._closeOnOutside = (e) => {
-            if (this.open && !this.$el.contains(e.target)) {
+            if (this.open && !this.$el.contains(e.target) && !menu.contains(e.target)) {
                 this.open = false;
             }
         };
@@ -121,6 +132,10 @@ export default {
     },
     beforeDestroy() {
         document.removeEventListener('click', this._closeOnOutside, true);
+        const menu = this.$refs.menu;
+        if (menu && menu.parentNode) {
+            menu.parentNode.removeChild(menu);
+        }
     },
     methods: {
         toggleDropdown(event) {
