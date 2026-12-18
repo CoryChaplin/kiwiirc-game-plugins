@@ -4,6 +4,9 @@ import GameComponent from './components/GameComponent.vue';
 import { t } from '../shared/locales.js';
 import { announceGameStart, completeGame } from '../shared/reportGameResult.js';
 
+// Long enough for a receiving client to look up an unknown inviter (up to 5 s).
+const INVITE_TIMEOUT_MS = 6000;
+
 function reportConnectFourResult(network, game) {
     if (!game) return;
     completeGame(network, {
@@ -43,7 +46,7 @@ export function init(kiwi, config) {
                 game.setInviteTimeout(null);
                 game.setInviteSent(false);
                 kiwi.state.addMessage(feedbackBuffer, { nick: '*', message: t('c4_invite_timeout', { nick }), type: 'message' });
-            }, 4000));
+            }, INVITE_TIMEOUT_MS));
         }
         Utils.sendData(network, nick, { cmd: 'invite' });
         kiwi.emit('plugin-kiwi-games.game-proposed', { game: 'connectfour' });

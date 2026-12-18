@@ -6,6 +6,7 @@ import Locales, { getPluginBasePath } from './games/shared/locales.js';
 import { BUILD_GAMES } from './build-features.js';
 import { coerceBool, getGameConfig, getPluginSettings } from './games/shared/pluginConfig.js';
 import { installGameLoader } from './games/shared/game-loader.js';
+import { installPmLock } from './games/shared/pm-lock.js';
 
 /**
  * Kiwi IRC plugin: menu to start games, plus management when the build includes it.
@@ -55,6 +56,10 @@ kiwi.plugin('kiwi-games', function (kiwi) {
         ? settings.gamesPath.trim()
         : '';
     const gamesRoot = (configuredGamesPath || defaultGamesRoot).replace(/\/+$/, '');
+    const mgmtNick = settings.management && typeof settings.management === 'object'
+        ? settings.management.gameMasterNick
+        : '';
+    installPmLock(kiwi, { exemptNicks: [mgmtNick || 'gameMaster'] });
     installGameLoader(kiwi, { gamesRoot });
 
     if (initManagement) {

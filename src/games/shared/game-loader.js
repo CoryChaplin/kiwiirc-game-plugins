@@ -34,7 +34,7 @@ function scriptUrl(gameId) {
     return root + '/' + gameId + '.js';
 }
 
-function gameIdFromEvent(event) {
+export function gameIdFromEvent(event) {
     const tags = event && event.tags;
     if (!tags) return '';
     const ids = Object.keys(GAME_TAGS);
