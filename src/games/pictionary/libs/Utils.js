@@ -2,7 +2,7 @@ import Pictionary from './Pictionary.js';
 import { incrementUnread as _incrementUnread, sendData as _sendData } from '../../shared/Utils.js';
 import { t } from '../../shared/locales.js';
 
-const TAG = '+kiwiirc.com/pictionary';
+export const TAG = '+kiwiirc.com/pictionary';
 
 const MAX_TAG_JSON_LENGTH = 400;
 
