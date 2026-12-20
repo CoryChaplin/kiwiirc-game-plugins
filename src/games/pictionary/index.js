@@ -2,6 +2,7 @@ import * as Utils from './libs/Utils.js';
 import GameComponent from './components/GameComponent.vue';
 import Pictionary from './libs/Pictionary.js';
 import { t } from '../shared/locales.js';
+import { installCommonChannel } from '../shared/common-channel.js';
 import { announceGameStart, completeGame } from '../shared/reportGameResult.js';
 
 function pictionaryWinner(game) {
@@ -234,6 +235,8 @@ function handlePictionaryChannelParticipantGone(kiwi, network, game, gameKey, ni
 
 export function init(kiwi, config) {
   const cfg = { button: true, command: true, ...config };
+  // Games are played in a room channel: only the invite can be refused (+c, +R).
+  const common = installCommonChannel(kiwi, { tag: Utils.TAG, games: null });
   let mediaViewerOpen = false;
 
   kiwi.on('irc.raw.TAGMSG', (command, event, network) => {
@@ -837,6 +840,7 @@ export function init(kiwi, config) {
         room: roomName,
         participants: participants.slice(),
       });
+      common.trackInvite(network, nick, roomBuffer, null);
     });
     kiwi.emit('plugin-kiwi-games.game-proposed', { game: 'pictionary' });
 

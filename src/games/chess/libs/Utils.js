@@ -2,7 +2,7 @@ import Chess from './Chess.js';
 import { incrementUnread as _incrementUnread, sendData as _sendData } from '../../shared/Utils.js';
 import { t } from '../../shared/locales.js';
 
-const TAG = '+kiwiirc.com/chess';
+export const TAG = '+kiwiirc.com/chess';
 const games = {};
 
 export function newGame(network, localPlayer, remotePlayer) {

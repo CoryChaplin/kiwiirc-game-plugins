@@ -2,6 +2,7 @@ import * as Utils from './libs/Utils.js';
 import GameButton from './components/GameButton.vue';
 import GameComponent from './components/GameComponent.vue';
 import { t } from '../shared/locales.js';
+import { installCommonChannel } from '../shared/common-channel.js';
 import { announceGameStart, completeGame } from '../shared/reportGameResult.js';
 
 // Long enough for a receiving client to look up an unknown inviter (up to 5 s).
@@ -18,6 +19,7 @@ function reportTictactoeResult(network, game) {
 
 export function init(kiwi, config) {
     const cfg = { button: true, command: false, ...config };
+    const common = installCommonChannel(kiwi, { tag: Utils.TAG, games: Utils.getGames });
     let mediaViewerOpen = false;
 
     function inviteToTictactoe(network, targetNick, errorBuffer) {
@@ -39,6 +41,7 @@ export function init(kiwi, config) {
             kiwi.state.addMessage(errorBuffer, { nick: '*', message: t('ttt_already_active', { nick }), type: 'error' });
             return;
         }
+        if (!common.canInvite(network, nick)) return;
         const feedbackBuffer = errorBuffer || buffer;
         game.setInviteSent(true);
         if (!game.getInviteTimeout()) {
@@ -49,6 +52,11 @@ export function init(kiwi, config) {
             }, INVITE_TIMEOUT_MS));
         }
         Utils.sendData(network, nick, { cmd: 'invite' });
+        common.trackInvite(network, nick, feedbackBuffer, () => {
+            window.clearTimeout(game.getInviteTimeout());
+            game.setInviteTimeout(null);
+            game.setInviteSent(false);
+        });
         kiwi.emit('plugin-kiwi-games.game-proposed', { game: 'tictactoe' });
         kiwi.state.addMessage(feedbackBuffer, { nick: '*', message: t('ttt_invite_sent', { nick }), type: 'message' });
     }

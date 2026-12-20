@@ -2,7 +2,7 @@ import ConnectFour from './ConnectFour.js';
 import { incrementUnread as _incrementUnread, sendData as _sendData } from '../../shared/Utils.js';
 import { t } from '../../shared/locales.js';
 
-const TAG = '+kiwiirc.com/c4';
+export const TAG = '+kiwiirc.com/c4';
 
 const games = {};
 
